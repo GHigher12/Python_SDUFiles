@@ -19,7 +19,7 @@ if __name__ == '__main__':
                              })
     # https: // www.wjx.cn / vm / OKZJqvb.aspx  #https://www.wjx.top/vm/mTsxkoo.aspx#
     while True:
-        url = ("https://www.wjx.top/vm/Q0cC5G6.aspx#")
+        url = ("https://www.wjx.top/vm/Q0cC5G6.aspx#") # 链接
         time_now = time.strftime("%H:%M:%S", time.localtime())
         # print(time_now)
         if time_now == "15:00:00":  # 自行修改时间
