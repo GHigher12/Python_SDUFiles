@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代码圣诞</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        // 粒子类，负责粒子的位置、运动和颜色
+        class Point {
+            constructor(x, y, f) {
+                this.x = x;
+                this.y = y;
+                this.fx = x;
+                this.fy = y;
+                this.vx = 0;
+                this.vy = 0;
+                this.f = f || 0.8;
+                this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            }
+            update() {
+                this.vx += (this.fx - this.x) * 0.1;
+                this.vy += (this.fy - this.y) * 0.1;
+                this.vx *= this.f;
+                this.vy *= this.f;
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+        }
+
+        // 生成圣诞树的点集
+        function generateTreePoints(centerX, centerY, size) {
+            const points = [];
+            // 树顶星
+            points.push(new Point(centerX, centerY - size * 0.3, 0.6));
+            // 树的层次
+            for (let i = 0; i < 5; i++) {
+                const radius = size * (0.1 + i * 0.1);
+                const angleStep = Math.PI / (5 + i * 2);
+                for (let a = 0; a < Math.PI * 2; a += angleStep) {
+                    const x = centerX + Math.cos(a) * radius;
+                    const y = centerY + Math.sin(a) * radius + size * 0.1 * i;
+                    points.push(new Point(x, y, 0.7));
+                }
+            }
+            // 树干
+            for (let i = 0; i < 3; i++) {
+                const x = centerX + (Math.random() - 0.5) * size * 0.05;
+                const y = centerY + size * 0.3 + i * size * 0.05;
+                points.push(new Point(x, y, 0.8));
+            }
+            return points;
+        }
+
+        // 主控制类，管理画布、粒子和动画
+        class Robot {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.width = canvas.width = window.innerWidth;
+                this.height = canvas.height = window.innerHeight;
+                this.points = [];
+                this.links = [];
+                this.centerX = this.width / 2;
+                this.centerY = this.height / 2;
+                this.size = Math.min(this.width, this.height) * 0.6;
+                this.init();
+                window.addEventListener('resize', () => this.resize());
+                requestAnimationFrame(() => this.animate());
+            }
+            init() {
+                // 初始化粒子
+                this.points = generateTreePoints(this.centerX, this.centerY, this.size);
+                // 初始化粒子间的连接
+                for (let i = 0; i < this.points.length; i++) {
+                    for (let j = i + 1; j < this.points.length; j++) {
+                        const dx = this.points[i].x - this.points[j].x;
+                        const dy = this.points[i].y - this.points[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < this.size * 0.1) {
+                            this.links.push({
+                                a: i,
+                                b: j,
+                                dist,
+                                color: `hsl(${Math.random() * 360}, 100%, 50%)`
+                            });
+                        }
+                    }
+                }
+            }
+            resize() {
+                this.width = this.canvas.width = window.innerWidth;
+                this.height = this.canvas.height = window.innerHeight;
+                this.centerX = this.width / 2;
+                this.centerY = this.height / 2;
+                this.size = Math.min(this.width, this.height) * 0.6;
+                this.points = generateTreePoints(this.centerX, this.centerY, this.size);
+                this.links = [];
+                for (let i = 0; i < this.points.length; i++) {
+                    for (let j = i + 1; j < this.points.length; j++) {
+                        const dx = this.points[i].x - this.points[j].x;
+                        const dy = this.points[i].y - this.points[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < this.size * 0.1) {
+                            this.links.push({
+                                a: i,
+                                b: j,
+                                dist,
+                                color: `hsl(${Math.random() * 360}, 100%, 50%)`
+                            });
+                        }
+                    }
+                }
+            }
+            animate() {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                // 更新粒子位置
+                for (const p of this.points) {
+                    p.update();
+                }
+                // 绘制粒子间的连接
+                for (const link of this.links) {
+                    const p1 = this.points[link.a];
+                    const p2 = this.points[link.b];
+                    this.ctx.beginPath();
+                    this.ctx.strokeStyle = link.color;
+                    this.ctx.lineWidth = 1;
+                    this.ctx.moveTo(p1.x, p1.y);
+                    this.ctx.lineTo(p2.x, p2.y);
+                    this.ctx.stroke();
+                }
+                // 绘制粒子
+                for (const p of this.points) {
+                    this.ctx.beginPath();
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                    this.ctx.fill();
+                }
+                // 绘制圣诞文字
+                this.ctx.fillStyle = 'gold';
+                this.ctx.font = '30px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('Merry Christmas', this.centerX, this.centerY + this.size * 0.5);
+                this.ctx.font = '20px Arial';
+                this.ctx.fillText('圣诞快乐', this.centerX, this.centerY + this.size * 0.6);
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        // 页面加载后初始化
+        window.onload = function() {
+            const canvas = document.getElementById('canvas');
+            new Robot(canvas);
+        };
+    </script>
+</body>
+</html>
